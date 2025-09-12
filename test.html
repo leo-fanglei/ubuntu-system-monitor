@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ubuntu System Monitor - 测试页面</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+        
+        .btn-info {
+            background: #2196F3;
+            color: white;
+        }
+        
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        .status.active {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.inactive {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #4CAF50;
+        }
+        
+        .metric-card h3 {
+            margin: 0 0 15px 0;
+            color: #333;
+            font-size: 1.2em;
+        }
+        
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #4CAF50;
+            margin-bottom: 10px;
+        }
+        
+        .metric-detail {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            transition: width 0.3s ease;
+        }
+        
+        .system-info {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .system-info table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .system-info td {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .system-info td:first-child {
+            font-weight: 600;
+            color: #555;
+            width: 30%;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖥️ Ubuntu System Monitor</h1>
+            <p>系统监控统计软件 - 测试页面</p>
+        </div>
+        
+        <div class="controls">
+            <button class="btn-info" onclick="loadSystemInfo()">获取系统信息</button>
+            <button class="btn-info" onclick="loadSnapshot()">获取系统快照</button>
+            <button class="btn-primary" onclick="startMonitoring()">启动监控</button>
+            <button class="btn-danger" onclick="stopMonitoring()">停止监控</button>
+            <button class="btn-info" onclick="checkStatus()">检查状态</button>
+        </div>
+        
+        <div id="status" class="status inactive">
+            监控状态: 未知
+        </div>
+        
+        <div id="systemInfo" class="system-info" style="display: none;">
+            <h3>系统信息</h3>
+            <div id="systemInfoContent"></div>
+        </div>
+        
+        <div id="metricsContainer" class="metrics-grid">
+            <!-- 这里将显示系统指标 -->
+        </div>
+        
+        <div id="error" style="display: none;" class="error"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api/v1';
+        let monitoringInterval = null;
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function hideError() {
+            document.getElementById('error').style.display = 'none';
+        }
+
+        async function apiCall(endpoint, method = 'GET') {
+            try {
+                hideError();
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                return await response.json();
+            } catch (error) {
+                console.error('API调用失败:', error);
+                showError(`API调用失败: ${error.message}`);
+                throw error;
+            }
+        }
+
+        async function loadSystemInfo() {
+            try {
+                const data = await apiCall('/system/info');
+                displaySystemInfo(data);
+            } catch (error) {
+                // 错误已在apiCall中处理
+            }
+        }
+
+        function displaySystemInfo(info) {
+            const container = document.getElementById('systemInfo');
+            const content = document.getElementById('systemInfoContent');
+            
+            content.innerHTML = `
+                <table>
+                    <tr><td>主机名</td><td>${info.hostname}</td></tr>
+                    <tr><td>操作系统</td><td>${info.platform} ${info.platform_release}</td></tr>
+                    <tr><td>架构</td><td>${info.architecture}</td></tr>
+                    <tr><td>处理器</td><td>${info.processor}</td></tr>
+                    <tr><td>内存</td><td>${info.ram}</td></tr>
+                    <tr><td>IP地址</td><td>${info.ip_address}</td></tr>
+                    <tr><td>MAC地址</td><td>${info.mac_address}</td></tr>
+                </table>
+            `;
+            container.style.display = 'block';
+        }
+
+        async function loadSnapshot() {
+            try {
+                const data = await apiCall('/system/snapshot');
+                displaySnapshot(data);
+            } catch (error) {
+                // 错误已在apiCall中处理
+            }
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function formatUptime(seconds) {
+            const days = Math.floor(seconds / 86400);
+            const hours = Math.floor((seconds % 86400) / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            return `${days}天 ${hours}小时 ${minutes}分钟`;
+        }
+
+        function displaySnapshot(snapshot) {
+            const container = document.getElementById('metricsContainer');
+            
+            const html = `
+                <div class="metric-card">
+                    <h3>💻 CPU</h3>
+                    <div class="metric-value">${snapshot.cpu.usage_percent.toFixed(1)}%</div>
+                    <div class="metric-detail">
+                        核心数: ${snapshot.cpu.cores}<br>
+                        频率: ${snapshot.cpu.frequency.toFixed(0)} MHz
+                        ${snapshot.cpu.temperature ? `<br>温度: ${snapshot.cpu.temperature}°C` : ''}
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${snapshot.cpu.usage_percent}%"></div>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <h3>🧠 内存</h3>
+                    <div class="metric-value">${snapshot.memory.usage_percent.toFixed(1)}%</div>
+                    <div class="metric-detail">
+                        已用: ${formatBytes(snapshot.memory.used)}<br>
+                        可用: ${formatBytes(snapshot.memory.available)}<br>
+                        总计: ${formatBytes(snapshot.memory.total)}
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${snapshot.memory.usage_percent}%"></div>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <h3>💽 磁盘</h3>
+                    ${snapshot.disks.map(disk => `
+                        <div style="margin-bottom: 15px;">
+                            <strong>${disk.device}</strong><br>
+                            <div class="metric-detail">
+                                已用: ${formatBytes(disk.used)} / ${formatBytes(disk.total)}<br>
+                                使用率: ${disk.usage_percent.toFixed(1)}%
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${disk.usage_percent}%"></div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+                
+                <div class="metric-card">
+                    <h3>🌐 网络</h3>
+                    ${snapshot.network_interfaces.filter(nic => nic.bytes_sent > 0 || nic.bytes_recv > 0).slice(0, 3).map(nic => `
+                        <div style="margin-bottom: 10px;">
+                            <strong>${nic.interface}</strong><br>
+                            <div class="metric-detail">
+                                发送: ${formatBytes(nic.bytes_sent)}<br>
+                                接收: ${formatBytes(nic.bytes_recv)}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+                
+                <div class="metric-card">
+                    <h3>⏱️ 运行时间</h3>
+                    <div class="metric-value">${formatUptime(snapshot.uptime)}</div>
+                    <div class="metric-detail">
+                        启动时间: ${new Date(snapshot.boot_time * 1000).toLocaleString()}<br>
+                        当前时间: ${new Date(snapshot.timestamp).toLocaleString()}
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <h3>🚀 热门进程</h3>
+                    ${snapshot.top_processes.slice(0, 5).map(proc => `
+                        <div style="margin-bottom: 8px;">
+                            <strong>${proc.name}</strong> (PID: ${proc.pid})<br>
+                            <div class="metric-detail">
+                                CPU: ${proc.cpu_percent.toFixed(1)}% | 
+                                内存: ${proc.memory_percent.toFixed(1)}%
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        async function startMonitoring() {
+            try {
+                const data = await apiCall('/system/monitoring/start?interval=5', 'POST');
+                await checkStatus();
+                startAutoRefresh();
+            } catch (error) {
+                // 错误已在apiCall中处理
+            }
+        }
+
+        async function stopMonitoring() {
+            try {
+                const data = await apiCall('/system/monitoring/stop', 'POST');
+                await checkStatus();
+                stopAutoRefresh();
+            } catch (error) {
+                // 错误已在apiCall中处理
+            }
+        }
+
+        async function checkStatus() {
+            try {
+                const data = await apiCall('/system/monitoring/status');
+                updateStatus(data);
+            } catch (error) {
+                // 错误已在apiCall中处理
+            }
+        }
+
+        function updateStatus(status) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = `监控状态: ${status.status}`;
+            statusDiv.className = `status ${status.active ? 'active' : 'inactive'}`;
+        }
+
+        function startAutoRefresh() {
+            if (monitoringInterval) {
+                clearInterval(monitoringInterval);
+            }
+            monitoringInterval = setInterval(() => {
+                loadSnapshot();
+            }, 5000);
+        }
+
+        function stopAutoRefresh() {
+            if (monitoringInterval) {
+                clearInterval(monitoringInterval);
+                monitoringInterval = null;
+            }
+        }
+
+        // 页面加载时自动检查状态
+        window.addEventListener('load', () => {
+            checkStatus();
+            loadSystemInfo();
+        });
+    </script>
+</body>
+</html>
